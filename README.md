@@ -1,4 +1,4 @@
-# FTP DB Agent Skills
+# FTP DB GSC GA Agent Skills
 
 提供網站開發、FTP 部署、MySQL/MariaDB 管理、Google Search Console（GSC）與 Google Analytics 4（GA4）管理，以及 Codex 與 Claude Code 共用的 Agent Skills。
 
