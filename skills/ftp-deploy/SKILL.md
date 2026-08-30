@@ -34,7 +34,7 @@ FTP_HOST=ftp.your-domain.com
 FTP_USER=your-ftp-username
 FTP_PASSWORD=your-ftp-password
 FTP_PORT=21
-FTP_SECURE=false
+FTP_SECURE=true
 FTP_REMOTE_DIR=/httpdocs
 ```
 
