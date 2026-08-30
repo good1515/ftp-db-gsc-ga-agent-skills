@@ -1,0 +1,4 @@
+interface:
+  display_name: "GSC／GA4 管理助手"
+  short_description: "管理 Search Console 與 GA4 站台、權限與查詢"
+  default_prompt: "使用 GSC／GA4 管理助手協助設定站台、加入客戶查看權限或查詢網站分析資料。"
