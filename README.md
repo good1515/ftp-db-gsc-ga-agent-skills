@@ -27,7 +27,7 @@
 請對 AI 說：
 
 ```text
-請安裝 https://github.com/good1515/ftp-db-agent-skills 到目前專案 請先閱讀該 Repository 的 README、SKILL.md 與安裝腳本，優先使用 Repository 自己提供的安裝流程，不要使用 Codex 內建的 .system/skill-installer。 安裝後確認技能路徑、.env、.env.example 與 .gitignore，不要顯示任何密碼。
+請安裝 https://github.com/good1515/ftp-db-gsc-ga-agent-skills 到目前專案 請先閱讀該 Repository 的 README、SKILL.md 與安裝腳本，優先使用 Repository 自己提供的安裝流程，不要使用 Codex 內建的 .system/skill-installer。 安裝後確認技能路徑、.env、.env.example 與 .gitignore，不要顯示任何密碼。
 ```
 
 若需要指定安裝平台或自動安裝 Node 依賴，安裝器腳本（`skills/skill-installer/scripts/install-project-skills.py`）支援：

@@ -10,7 +10,7 @@ description: 將 GitHub Repository 內的 Agent Skills 安裝到目前專案，�
 處理例如：
 
 ```text
-請安裝 https://github.com/good1515/ftp-db-agent-skills 到目前專案
+請安裝 https://github.com/good1515/ftp-db-gsc-ga-agent-skills 到目前專案
 ```
 
 將目前工作目錄視為專案根目錄。預設（`--platform both`）安裝到：

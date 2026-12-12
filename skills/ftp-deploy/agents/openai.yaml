@@ -1,0 +1,4 @@
+interface:
+  display_name: "FTP 部署管理"
+  short_description: "透過 .env 設定進行 FTP/FTPS 連線驗證、預檢與網站檔案部署"
+  default_prompt: "使用 $ftp-deploy 驗證 FTP 連線、執行 --dry-run 預檢或部署目前網站專案。"
