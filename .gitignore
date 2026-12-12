@@ -2,3 +2,7 @@
 /index.html
 /.env
 desktop.ini
+.env.local
+.env.*.local
+Thumbs.db
+.DS_Store

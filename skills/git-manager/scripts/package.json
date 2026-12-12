@@ -1,0 +1,7 @@
+{
+  "name": "git-manager-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "使用 Node.js 內建標準模組執行安全的 Git 認證與版本控制腳本（零外部依賴）"
+}

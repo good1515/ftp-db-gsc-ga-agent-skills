@@ -74,11 +74,16 @@ description: 建立、修改與維護小毛網站，遵循 PHP、HTML、JavaScri
 
 ## Git 提交與推送
 
-- 執行提交前先查看目前分支、工作區狀態與差異，避免把其他工作、機密檔案、暫存檔或建置產物一起提交。
-- 提交訊息使用繁體中文，採用清楚的類型與摘要，例如：`修正：改善聯絡表單驗證`、`新增：加入 CI3 後台登入流程`。
+- 若專案根目錄 `.env` 設有 Git 帳號／密碼（PAT）或遠端設定（`GIT_*`），且專案內有 `skills/git-manager/scripts/git-run.cjs`，**優先透過 `git-manager` skill 執行提交與遠端操作**，以暫時性憑證安全注入認證，絕不將帳密寫入 `.git/config` 或遠端 URL：
+  - 檢查狀態與 `.env` 防護：`node skills/git-manager/scripts/git-run.cjs status`
+  - 設定或更新遠端（不含帳密）：`node skills/git-manager/scripts/git-run.cjs setup-remote`
+  - 建立提交：`node skills/git-manager/scripts/git-run.cjs commit -m "修正：改善聯絡表單驗證" --all`（或先手動 `git add` 後再 `commit`）
+  - 拉取與推送：`node skills/git-manager/scripts/git-run.cjs pull`、`node skills/git-manager/scripts/git-run.cjs push`
+- 執行提交前先查看目前分支、工作區狀態與差異，確認 `.env` 未被納入追蹤，避免把其他工作、機密檔案、暫存檔或建置產物一起提交。
+- 提交訊息一律使用繁體中文台灣用語，採用清楚的類型與摘要，例如：`新增：加入 CI3 後台登入流程`、`修正：改善聯絡表單驗證`、`優化：調整商品列表查詢效能`。
 - 若變更包含多個獨立主題，分成合理的提交；若屬同一功能，保持單一完整提交。
-- 先確認 Git 使用者設定與提交目標；不擅自修改全域 Git 設定，也不在提交訊息中放置密碼或權杖。
-- 只有偵測到遠端 URL 後才推送。優先推送目前分支已設定的上游；若沒有上游但存在明確的 `origin`，可推送目前分支並建立上游。
+- 先確認 Git 使用者設定與提交目標；不擅自修改全域 Git 設定（使用 `git-run.cjs` 會於執行期間自動套用 `.env` 的 `GIT_AUTHOR_NAME` 與 `GIT_AUTHOR_EMAIL`），也不在提交訊息中放置密碼或 Token。
+- 只有偵測到遠端 URL（或 `.env` 設有 `GIT_REMOTE_URL`）後才推送。優先推送目前分支已設定的上游；若沒有上游但存在明確的 `origin`，可推送目前分支並建立上游。
 - 推送失敗時保留本地提交，不重複強制推送，不使用 `--force`；回報錯誤原因與建議處理方式。
 - 版本說明需以繁體中文列出版本、日期、變更內容、驗證結果，以及是否已推送；若專案已有 CHANGELOG 或版本檔，沿用其格式。
 

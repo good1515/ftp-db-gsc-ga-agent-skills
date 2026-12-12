@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git 版本控制管理"
+  short_description: "使用 .env 帳密安全執行 Git 連線驗證、提交與推送"
+  default_prompt: "使用 $git-manager 驗證 Git 連線、提交繁體中文變更或推送到遠端 Repository。"
