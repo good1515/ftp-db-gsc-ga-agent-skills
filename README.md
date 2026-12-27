@@ -39,9 +39,9 @@
 安裝器腳本（`skills/skill-installer/scripts/install-project-skills.py`）支援：
 
 - `--check-env`：單獨檢查環境，不必提供 `--url`，不會安裝或下載。
-- `--install-tools`：同意安裝缺少的工具或升級過舊的 Node.js。非互動環境未帶此參數時，若檢查失敗會提供安裝方式並停止。
+- `--install-tools`：同意安裝缺少的工具或升級過舊的 Node.js。Linux 安裝 Node.js 時會一併安裝 npm。非互動環境未帶此參數時，若檢查失敗會提供安裝方式並停止。
 - `--platform`：`codex`（`skills/`）、`claude`（`.claude/skills/`）、`antigravity`（`.agents/skills/`）、`both`（預設，同時安裝 Codex 與 Claude Code）、`all`（同時安裝 Codex、Claude Code 與 Antigravity）。
-- `--install-deps`：自動為包含 `scripts/package.json` 且缺少 `scripts/node_modules` 的 skill 執行 `npm install --no-audit --no-fund --omit=dev`（未帶此參數時亦會自動檢測並提示缺依賴項目）。
+- `--install-deps`：檢查 `scripts/package.json` 的 `dependencies`。缺少套件時執行 `npm install --no-audit --no-fund --omit=dev`，未帶此參數時只提示。零依賴的技能如 `git-manager` 會直接略過。
 - `--url`：支援標準 `https://github.com/<owner>/<repo>` 以及結尾帶有 `.git` 或 `/` 的網址。
 - 自動安全檢查專案根目錄 `.gitignore`，若尚未排除 `.env` 則自動在尾端補上 `/.env`。
 
@@ -59,7 +59,7 @@ FTP_PASSWORD='your-ftp-password' # 避免特殊符號錯誤，請保留單引號
 FTP_PORT=21
 FTP_SECURE=false
 FTP_REMOTE_DIR=/httpdocs
-FTP_IGNORE=.env,.git,node_modules,skills,ftp-deploy,ftp-deploy.skill,plesk-ftp-deploy.skill,package-lock.json,README.md
+FTP_IGNORE=.env,.git,node_modules,skills,ftp-deploy,ftp-deploy.skill,plesk-ftp-deploy.skill,package-lock.json,README.md,migrate.php,tests
 
 # ==========================================
 # Git 版本控制與遠端認證設定（不寫入 .git/config）
@@ -127,7 +127,7 @@ Antigravity： <專案根目錄>\.agents\skills\<skill-name>
 - 專案根目錄的 `.env` 完整絕對路徑（例如 `D:\your-project\.env`）
 - 專案根目錄的 `.env.example`（僅作設定範例，必須保留）
 - `.gitignore` 已排除 `.env`（包含 `/.env`）
-- 含 `scripts/package.json` 的 skill 是否已完成安裝 `scripts/node_modules` 依賴
+- 各技能的 `dependencies` 所列套件是否已安裝
 
 ## 設定完成後的連線驗證
 

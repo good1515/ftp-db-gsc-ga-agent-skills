@@ -42,7 +42,7 @@ description: 將 GitHub Repository 內的 Agent Skills 安裝到目前專案，�
 7. 若專案根目錄沒有 `.env.example`，且來源 Repository 根目錄有 `.env.example`，複製一份補上；若已有則保留，不覆蓋。
 8. 若專案根目錄沒有 `.env`，以專案根目錄的 `.env.example` 建立待填寫檔案；若已有則保留，不覆蓋。含 git-manager 時，兩份設定檔只補缺少的 Git 欄位，保留既有值。不要複製來源 Repository 的真實 `.env`。
 9. 安裝完成後自動檢查專案根目錄 `.gitignore`，若尚未排除 `.env`，在不影響既有規則的前提下於尾端安全補上 `/.env`。
-10. 檢查已安裝 skill 是否包含 `scripts/package.json` 且缺少 `scripts/node_modules`：若執行安裝腳本時帶有 `--install-deps`，自動在該目錄執行 `npm install --no-audit --no-fund --omit=dev`；未帶 `--install-deps` 時清楚提示該 skill 需安裝 Node 依賴。
+10. 檢查各技能 `scripts/package.json` 的 `dependencies`。缺少套件且有指定 `--install-deps` 時，在該目錄執行 `npm install --no-audit --no-fund --omit=dev`，未指定時列出提示。無依賴的技能直接略過。
 11. 安裝失敗、找不到 `SKILL.md` 或驗證失敗時停止，使用繁體中文說明原因，不要假裝安裝成功。
 
 如果來源 Repository 沒有根目錄 `.env.example`，且目前專案也沒有 `.env.example`，不要自行產生含真實設定的檔案；說明未建立 `.env` 的原因。

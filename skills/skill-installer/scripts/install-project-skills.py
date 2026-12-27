@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+from fnmatch import fnmatchcase
+import json
 import os
 from pathlib import Path
 import re
@@ -26,15 +28,18 @@ TOOL_DOWNLOADS = {
 
 
 def find_tool(name: str) -> str | None:
-    """只從 PATH 的絕對路徑找工具，避免 Windows 優先執行專案內的同名程式。"""
+    """僅使用專案外的絕對路徑，也排除連回專案內的工具。"""
+    project = Path.cwd().resolve()
     if os.name == "nt":
         name += ".cmd" if name == "npm" else ".exe"
     for folder in os.get_exec_path():
         directory = Path(folder.strip('"'))
         candidate = directory / name
-        if (directory.is_absolute() and candidate.is_file()
-                and os.access(candidate, os.X_OK) and directory.resolve() != Path.cwd()):
-            return str(candidate)
+        if not directory.is_absolute() or not candidate.is_file() or not os.access(candidate, os.X_OK):
+            continue
+        if project in candidate.parents or project in candidate.resolve().parents:
+            continue
+        return str(candidate)
     return None
 
 
@@ -121,7 +126,7 @@ def ensure_tools(install_tools: bool, check_only: bool) -> bool:
     if commands:
         print("可使用下列指令安裝或升級所需工具：")
         for command in commands:
-            print("  " + " ".join([Path(command[0]).name, *command[1:]]))
+            print("  " + " ".join(command))
         if not check_only and not install_tools and sys.stdin and sys.stdin.isatty():
             try:
                 install_tools = input("現在協助安裝或升級嗎？[y/N] ").strip().lower() in ("y", "yes", "是")
@@ -210,9 +215,13 @@ def discover_skills(repository: Path) -> list[Path]:
 
 def skill_name(skill_directory: Path) -> str:
     """讀取並驗證 SKILL.md frontmatter 中的 skill 名稱。"""
-    frontmatter = skill_directory.joinpath("SKILL.md").read_text(encoding="utf-8")[:4000]
-    match = re.search(r"^name:\s*([a-z0-9][a-z0-9-]*)\s*$", frontmatter, re.MULTILINE)
-    name = match.group(1) if match else skill_directory.name
+    frontmatter = skill_directory.joinpath("SKILL.md").read_text(encoding="utf-8-sig")[:4000]
+    if frontmatter.startswith("---\n"):
+        frontmatter = frontmatter[4:].split("\n---", 1)[0]
+    match = re.search(r"^name:[ \t]*(.*)$", frontmatter, re.MULTILINE)
+    name = re.split(r"\s+#", match.group(1), maxsplit=1)[0].strip() if match else skill_directory.name
+    if len(name) >= 2 and name[0] in ("'", '"') and name[-1] == name[0]:
+        name = name[1:-1]
     if not SKILL_NAME_RE.fullmatch(name):
         raise ValueError(f"Skill 名稱不符合規範：{name}")
     return name
@@ -224,21 +233,27 @@ def install(repository: Path, destination: Path) -> tuple[list[tuple[str, Path]]
     if not skills:
         raise ValueError("Repository 內找不到 SKILL.md。")
 
+    named_skills = [(skill_name(source), source) for source in skills]
     destination.mkdir(parents=True, exist_ok=True)
     installed: list[tuple[str, Path]] = []
     skipped: list[str] = []
     present_targets: list[tuple[str, Path]] = []
-    for source in skills:
-        name = skill_name(source)
+    for name, source in named_skills:
         target = destination / name
         if target.exists():
             skipped.append(f"{name}（目標已存在：{target}）")
             present_targets.append((name, target))
             continue
-        shutil.copytree(source, target)
+        shutil.copytree(source, target, ignore=ignore_local_files)
         installed.append((name, target))
         present_targets.append((name, target))
     return installed, skipped, present_targets
+
+
+def ignore_local_files(_folder: str, names: list[str]) -> set[str]:
+    """單一技能的來源也可能是整個儲存庫，保留設定範例，排除本機設定。"""
+    return {name for name in names if name.lower() in {".git", "__pycache__", "desktop.ini", ".env"}
+            or (name.lower().startswith(".env.") and name.lower() != ".env.example")}
 
 
 def prepare_project_env(repository: Path, project_root: Path) -> list[str]:
@@ -288,11 +303,14 @@ def ensure_gitignore_env(project_root: Path) -> str:
 
     raw_bytes = gitignore_path.read_bytes()
     newline = "\r\n" if b"\r\n" in raw_bytes else "\n"
-    content = raw_bytes.decode("utf-8")
-    for line in content.splitlines():
-        stripped = line.strip()
+    content = raw_bytes.decode("utf-8-sig")
+    for line in reversed(content.splitlines()):
+        stripped = line.rstrip(" ")
         if not stripped or stripped.startswith("#"):
             continue
+        # 後面的反向規則可能讓 .env 重新納入追蹤。
+        if stripped.startswith("!") and fnmatchcase(".env", stripped[1:].lstrip("/").split("**/")[-1]):
+            break
         if stripped in ENV_IGNORE_PATTERNS:
             return f".gitignore 已排除 .env，未修改：{gitignore_path}"
 
@@ -318,7 +336,21 @@ def handle_skill_dependencies(
             scripts_dir = target / "scripts"
             package_json = scripts_dir / "package.json"
             node_modules = scripts_dir / "node_modules"
-            if not package_json.is_file() or node_modules.exists():
+            if not package_json.is_file():
+                continue
+            try:
+                package = json.loads(package_json.read_text(encoding="utf-8-sig"))
+                dependencies = package.get("dependencies", {}) if isinstance(package, dict) else None
+                if not isinstance(dependencies, dict) or any(
+                    not re.fullmatch(r"(?:@[\w.-]+/)?[\w~-][\w.~-]*", dep) for dep in dependencies
+                ):
+                    raise ValueError
+            except (ValueError, OSError):
+                has_error = True
+                messages.append(f"[{platform}] {name} 無法讀取有效的依賴設定：{package_json}")
+                continue
+            manifests = [node_modules / dep / "package.json" for dep in dependencies]
+            if all(path.is_file() for path in manifests):
                 continue
 
             if not install_deps:
@@ -335,21 +367,20 @@ def handle_skill_dependencies(
                 )
                 continue
 
-            completed = subprocess.run(
-                [npm_cmd, "install", "--no-audit", "--no-fund", "--omit=dev"],
-                cwd=str(scripts_dir),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                check=False,
-            )
-            if completed.returncode == 0:
+            try:
+                completed = subprocess.run(
+                    [npm_cmd, "install", "--no-audit", "--no-fund", "--omit=dev"],
+                    cwd=str(scripts_dir), capture_output=True, check=False,
+                )
+            except OSError:
+                has_error = True
+                messages.append(f"[{platform}] {name} 無法執行 npm，請確認安裝路徑與執行權限。")
+                continue
+            if completed.returncode == 0 and all(path.is_file() for path in manifests):
                 messages.append(f"[{platform}] 已安裝 {name} 的 Node 依賴：{node_modules}")
             else:
                 has_error = True
-                detail = (completed.stderr or completed.stdout or "").strip().splitlines()
-                summary = detail[-1] if detail else f"結束碼 {completed.returncode}"
+                summary = f"結束碼 {completed.returncode}" if completed.returncode else "安裝後仍有缺少的套件"
                 messages.append(f"[{platform}] 安裝 {name} Node 依賴失敗（{scripts_dir}）：{summary}")
 
     return messages, has_error
@@ -362,7 +393,7 @@ def main() -> int:
     parser.add_argument("--url", help="GitHub Repository URL")
     tools = parser.add_mutually_exclusive_group()
     tools.add_argument("--check-env", action="store_true", help="只檢查 Node.js 18 以上與 Git，不安裝或下載")
-    tools.add_argument("--install-tools", action="store_true", help="同意安裝缺少的 Node.js、Git 或升級過舊的 Node.js")
+    tools.add_argument("--install-tools", action="store_true", help="同意安裝缺少的 Node.js、Git 或升級過舊的 Node.js（Linux 安裝 Node.js 時含 npm）")
     parser.add_argument("--ref", default="main", help="Git ref，預設為 main")
     parser.add_argument(
         "--platform",
@@ -376,7 +407,7 @@ def main() -> int:
     parser.add_argument(
         "--install-deps",
         action="store_true",
-        help="若已安裝 skill 含 scripts/package.json 且缺少 scripts/node_modules，自動執行 npm install --no-audit --no-fund --omit=dev",
+        help="若已安裝 skill 缺少正式環境的 Node 依賴，自動執行 npm install --no-audit --no-fund --omit=dev",
     )
     args = parser.parse_args()
 
@@ -406,7 +437,7 @@ def main() -> int:
             results = [(platform, destination, *install(repository, destination)) for platform, destination in destinations]
             gitignore_message = ensure_gitignore_env(project_root)
             env_messages = prepare_project_env(repository, project_root)
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
         print(f"安裝失敗：{exc}")
         return 1
 

@@ -73,7 +73,7 @@ node skills/ftp-deploy/scripts/deploy.cjs
 ### 預設忽略清單（可透過 `.env` 的 `FTP_IGNORE` 調整）
 
 - `node_modules`、`skills`、`ftp-deploy`、`plesk-ftp-deploy.skill`、`ftp-deploy.skill`
-- `package-lock.json`、`README.md`、`migrate.php`
+- `package-lock.json`、`README.md`、`migrate.php`、`tests`
 - 其他以 `.` 開頭的隱藏檔案與目錄（僅保留 `.htaccess` 與未被列入忽略的 `.env.example`）
 
 ## 使用時的工作原則
