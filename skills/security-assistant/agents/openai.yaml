@@ -1,0 +1,4 @@
+interface:
+  display_name: "資安助手"
+  short_description: "由獨立助手在上版前檢查後台與 API 權限及機密外洩風險"
+  default_prompt: "請用 $security-assistant 檢查本次變更與上版清單，回報權限與機密外洩風險。"

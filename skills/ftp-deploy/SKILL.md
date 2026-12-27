@@ -44,19 +44,20 @@ FTP_SECURE=true
 FTP_REMOTE_DIR=/httpdocs
 ```
 
-4. 正式上傳前，建議先執行 `--dry-run` 預檢模式（僅在本機掃描並列出預計上傳與略過清單與統計摘要，不連線也不上傳）：
+4. 上傳至測試機或正式機前，先執行 `--dry-run` 預檢模式（僅在本機掃描並列出預計上傳與略過清單與統計摘要，不連線也不上傳）：
 
 ```powershell
 node skills/ftp-deploy/scripts/deploy.cjs --dry-run
 ```
 
-5. 確認預檢清單無誤後，在專案根目錄執行正式部署：
+5. 確認變更已納入 Git 版控，依[上版前判斷](../security-assistant/SKILL.md#上版前判斷)核對實際變更與預計上傳清單。範圍不明先釐清。確認無相關風險時略過審查，有風險時自動呼叫 `$security-assistant`。必要審查無法完成或發現高風險時暫停上傳。
+6. 確認預檢清單無誤且符合上版條件後，在專案根目錄執行正式部署：
 
 ```powershell
 node skills/ftp-deploy/scripts/deploy.cjs
 ```
 
-6. 如果使用者只要你協助檢查設定或清單，請只執行 `test-connection.cjs` 或 `deploy.cjs --dry-run`，不要直接上傳。
+7. 如果使用者只要你協助檢查設定或清單，請只執行 `test-connection.cjs` 或 `deploy.cjs --dry-run`，不要直接上傳。
 
 ## 保護與忽略規則
 

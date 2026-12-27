@@ -69,6 +69,10 @@ exec 僅支援 log、status、show、diff、rev-parse，不注入帳密：
 node skills/git-manager/scripts/git-run.cjs exec -- log -n 10 --oneline
 ```
 
+## 推送前資安檢查
+
+每次推送前，依[上版前判斷](../security-assistant/SKILL.md#上版前判斷)核對待推送的所有提交及檔案清單，包含已提交但尚未推送的變更。範圍不明先釐清。確認無相關風險時略過，有風險時自動呼叫 `$security-assistant`。必要審查無法完成或發現高風險時，保留本地提交並暫停推送。
+
 ## 安全與規範
 
 - **禁止將 `.env` 加入 Git**：腳本會在 `commit` 與 `push` 前自動阻擋；若 `.env` 已被追蹤，需先解除追蹤後再操作。

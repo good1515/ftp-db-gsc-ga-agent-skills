@@ -74,6 +74,7 @@ description: 建立、修改與維護小毛網站，遵循 PHP、HTML、JavaScri
 
 ## Git 提交與推送
 
+- 無論使用哪種工具，Git 推送、FTP 上傳或部署到測試機與正式機前，依[上版前判斷](../security-assistant/SKILL.md#上版前判斷)核對實際變更與上版清單。確認無相關風險時略過審查，有風險時自動呼叫 `$security-assistant`。必要審查無法完成或發現高風險時暫停上版。
 - 若專案根目錄 `.env` 設有 Git 帳號／密碼（PAT）或遠端設定（`GIT_*`），且專案內有 `skills/git-manager/scripts/git-run.cjs`，**優先透過 `git-manager` skill 執行提交與遠端操作**，以暫時性憑證安全注入認證，絕不將帳密寫入 `.git/config` 或遠端 URL：
   - 檢查狀態與 `.env` 防護：`node skills/git-manager/scripts/git-run.cjs status`
   - 設定或更新遠端（不含帳密）：`node skills/git-manager/scripts/git-run.cjs setup-remote`
