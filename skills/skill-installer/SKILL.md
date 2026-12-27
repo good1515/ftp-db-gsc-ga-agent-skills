@@ -24,9 +24,16 @@ description: 將 GitHub Repository 內的 Agent Skills 安裝到目前專案，�
 
 支援的 `--platform` 參數值包含：`codex`、`claude`、`antigravity`、`both`（預設）、`all`（同時安裝到 Codex、Claude Code 與 Antigravity）。使用者明確指定平台時，只安裝到指定平台。不要安裝到全域 `~/.codex/skills`、`~/.claude/skills` 或 `~/.gemini/antigravity/skills`，除非使用者明確要求。
 
+## 安裝前環境檢查
+
+1. 先閱讀來源 Repository 的 `README`、相關 `SKILL.md` 與安裝腳本。若沒有 Git，透過 GitHub 網頁或 HTTPS 取得文件與腳本，不要讓 `git clone` 擋住環境檢查。
+2. 使用來源安裝器的 `--check-env` 檢查 Node.js 18 以上和 Git。正式安裝也會自動檢查。若缺少工具、Node.js 低於 18 或指令無法執行，先確認 PATH 和既有版本管理器能否切換至合適版本。
+3. 仍需安裝時，向使用者說明缺少的項目及安裝方式。取得同意後，替使用者在原安裝指令加上 `--install-tools`，由腳本使用 WinGet、Homebrew、apt-get 或 dnf 安裝或升級。已有明確授權時直接執行。此參數與安裝專案依賴的 `--install-deps` 分開。
+4. 無可用套件管理器或安裝失敗時，依作業系統協助使用 [Node.js 官方安裝程式](https://nodejs.org/en/download)（建議 LTS）或 [Git 官方安裝程式](https://git-scm.com/downloads)。若需要系統授權，讓使用者在本機完成，不索取密碼。安裝後重新驗證兩項工具，必要時重開終端機或 AI 工具。未通過前不要繼續寫入專案。
+
 ## 安裝流程
 
-1. 先閱讀來源 Repository 的 `README`、所有相關 `SKILL.md` 與安裝腳本，優先使用來源 Repository 提供的安裝流程；不要使用 Codex 內建的 `.system/skill-installer`。
+1. 優先使用來源 Repository 提供的安裝流程，不要使用 Codex 內建的 `.system/skill-installer`。
 2. 使用來源 Repository 的安裝腳本下載指定的 GitHub Repository。未指定版本時使用 `main`；接受 `https://github.com/<owner>/<repo>` 格式網址（結尾允許帶有 `.git` 或 `/`）。
 3. 讓腳本在暫存目錄中處理下載內容，完成或失敗後清理暫存檔，不把暫存內容留在目前專案內。
 4. 自動尋找包含 `SKILL.md` 的 skill：Repository 根目錄有 `SKILL.md` 時視為單一 skill，否則搜尋子目錄；排除 `.git`、`node_modules`、`__pycache__`、`.venv`、`dist` 與 `build`。
@@ -48,6 +55,7 @@ description: 將 GitHub Repository 內的 Agent Skills 安裝到目前專案，�
 - `.env` 的完整絕對路徑
 - 每個已安裝 skill 的實際絕對路徑
 - 已跳過的同名 skill 與原因
+- Node.js、Git 的實測版本及本次安裝或升級的項目
 - Node 依賴檢查結果（已安裝依賴或缺少依賴的提示）
 - `.env`、`.env.example` 是否存在
 - `.gitignore` 是否已排除 `.env`
@@ -82,7 +90,7 @@ description: 將 GitHub Repository 內的 Agent Skills 安裝到目前專案，�
 
 ## 安全規則
 
-- 只處理使用者指定的 GitHub Repository 與目前專案，不擴大安裝範圍。
+- 只處理使用者指定的 GitHub Repository 與目前專案。安裝或升級系統工具時，僅處理已獲授權且環境檢查未通過的項目。
 - 防止壓縮檔路徑穿越；只使用 Repository 內的相對路徑。
 - 不讀取、不提交、不顯示 `.env`、金鑰、權杖或其他機密檔案內容。
 - 不覆蓋、刪除或清空既有 skill、`.env` 或 `.env.example`。
