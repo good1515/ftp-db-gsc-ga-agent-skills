@@ -10,6 +10,7 @@
 | `ftp-deploy` | `skills/ftp-deploy` | 透過 FTP/FTPS 將專案安全部署到 Plesk 或遠端主機，內建 `--dry-run` 預檢與敏感檔案強制保護 |
 | `mysql-db-manager` | `skills/mysql-db-manager` | 連線 MySQL/MariaDB 執行查詢與受控寫入，支援單環境與 `dev`／`test`／`main` 多環境安全防護 |
 | `git-manager` | `skills/git-manager` | 使用 `.env` 內的 Git 帳密／PAT 透過暫時性憑證執行連線驗證、提交、拉取與推送，不污染 `.git/config` |
+| `security-assistant` | `skills/security-assistant` | 由獨立子助手唯讀檢查後台與 API 權限、機密外洩及上版清單 |
 | `gsc-ga-manager` | `skills/gsc-ga-manager` | 透過瀏覽器工具管理 GSC 與 GA4 資源、站台驗證、客戶查看權限與分析資料查詢 |
 | `project-skill-installer` | `skills/skill-installer` | 將 GitHub Repository 內的 skills 安裝到目前專案的多平台目錄，並自動處理 `.env`、`.gitignore` 與 Node 依賴 |
 
@@ -17,7 +18,8 @@
 
 - **Node.js 18 以上**（用於執行 `ftp-deploy`、`mysql-db-manager`、`git-manager` 內建腳本）
 - **Git**
-- **Python 3**（供專案安裝器腳本內部使用）
+- **Python 3**（供專案安裝器與資安助手使用，資安助手的暫存腳本需 Python 3.8 以上）
+- **可啟動不繼承原對話的獨立子助手**（執行 `security-assistant` 時需要）
 - **PHP 網站主機、FTP/FTPS 與 MySQL/MariaDB**（依實際使用的 skill 決定）
 - **瀏覽器工具與 Google 帳號**（使用 `gsc-ga-manager` 時需要，支援 Codex 的 ChatGPT Chrome 外掛、Antigravity 內建瀏覽器或已連線的 Chrome 自動化工具）
 - **支援的 AI 開發工具**：Codex、Claude Code、Antigravity、Gemini CLI 等
@@ -144,15 +146,25 @@ Git 連線成功
 
 ## 常用功能與操作指南
 
+### 上版前資安檢查（`security-assistant`）
+
+可直接對 AI 說「請用 $security-assistant 檢查本次變更的後台權限與金鑰外洩風險」。
+
+`git-manager`、`ftp-deploy` 和 `xiaomao-website` 會在推送、上傳或部署前，依[實際變更與上版清單](skills/security-assistant/SKILL.md#上版前判斷)判斷是否需要審查。涉及登入、權限、API、憑證、環境設定或敏感資料公開風險時自動啟動。確認只有文案、樣式或一般圖片變更且無相關風險時略過。
+
+每次審查只把技能執行檔與指引複製到獨立 TEMP 目錄。子助手唯讀檢查指定範圍，只回傳繁體中文摘要，結束後清理副本。必要審查無法完成或發現高風險時暫停上版。
+
+這項判斷由 AI 依技能指引執行。直接在終端機執行 Git 或 FTP 腳本不會啟動子助手。既有專案重新安裝時會跳過同名技能，請將上述三個技能的新版指引合併到現有版本，才能使用自動審查流程。
+
 ### FTP 部署（`ftp-deploy`）
 
 準備上線時，對 AI 說「幫我部署到 Plesk」或「將網站上傳到 FTP」。
 
-- 正式上傳前建議先預檢上傳與略過清單（不連線、不上傳）：
+- 上傳前先預檢上傳與略過清單（不連線、不上傳）：
   ```powershell
   node skills/ftp-deploy/scripts/deploy.cjs --dry-run
   ```
-- 確認無誤後執行正式部署：
+- 確認清單無誤並完成必要的資安審查後執行正式部署：
   ```powershell
   node skills/ftp-deploy/scripts/deploy.cjs
   ```
