@@ -29,11 +29,17 @@
 請對 AI 說：
 
 ```text
-請安裝 https://github.com/good1515/ftp-db-gsc-ga-agent-skills 到目前專案 請先閱讀該 Repository 的 README、SKILL.md 與安裝腳本，優先使用 Repository 自己提供的安裝流程，不要使用 Codex 內建的 .system/skill-installer。 安裝後確認技能路徑、.env、.env.example 與 .gitignore，不要顯示任何密碼。
+請安裝 https://github.com/good1515/ftp-db-gsc-ga-agent-skills 到目前專案。請先閱讀該 Repository 的 README、SKILL.md 與安裝腳本，優先使用 Repository 自己提供的安裝流程，不要使用 Codex 內建的 .system/skill-installer。請先檢查 Node.js 18 以上及 Git，若缺少或版本過舊，請協助我安裝或升級並重新驗證。安裝後確認技能路徑、.env、.env.example 與 .gitignore，不要顯示任何密碼。
 ```
 
-若需要指定安裝平台或自動安裝 Node 依賴，安裝器腳本（`skills/skill-installer/scripts/install-project-skills.py`）支援：
+安裝器會在下載 skills、寫入專案前檢查 Node.js 與 Git 的實際版本。若缺少工具或 Node.js 低於 18，會列出要執行的指令，經你同意後使用 Windows 的 WinGet、macOS 的 Homebrew 或 Linux 的 apt-get／dnf 協助安裝。已符合需求的工具會保留。安裝後會重新檢查，兩項都通過才繼續。
 
+若無可用的套件管理器或安裝失敗，可使用 [Node.js 官方下載頁](https://nodejs.org/en/download)（建議 LTS）或 [Git 官方下載頁](https://git-scm.com/downloads)。若已安裝仍找不到指令，請重新開啟終端機或 AI 工具，確認 PATH 後再試。
+
+安裝器腳本（`skills/skill-installer/scripts/install-project-skills.py`）支援：
+
+- `--check-env`：單獨檢查環境，不必提供 `--url`，不會安裝或下載。
+- `--install-tools`：同意安裝缺少的工具或升級過舊的 Node.js。非互動環境未帶此參數時，若檢查失敗會提供安裝方式並停止。
 - `--platform`：`codex`（`skills/`）、`claude`（`.claude/skills/`）、`antigravity`（`.agents/skills/`）、`both`（預設，同時安裝 Codex 與 Claude Code）、`all`（同時安裝 Codex、Claude Code 與 Antigravity）。
 - `--install-deps`：自動為包含 `scripts/package.json` 且缺少 `scripts/node_modules` 的 skill 執行 `npm install --no-audit --no-fund --omit=dev`（未帶此參數時亦會自動檢測並提示缺依賴項目）。
 - `--url`：支援標準 `https://github.com/<owner>/<repo>` 以及結尾帶有 `.git` 或 `/` 的網址。

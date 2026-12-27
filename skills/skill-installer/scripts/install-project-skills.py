@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import urllib.parse
 import urllib.request
@@ -18,6 +19,134 @@ import zipfile
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 EXCLUDED_DIRS = {".git", "node_modules", "__pycache__", ".venv", "dist", "build"}
 ENV_IGNORE_PATTERNS = {".env", "/.env", "**/.env", ".env*", "/.env*"}
+TOOL_DOWNLOADS = {
+    "node": "Node.js 18 以上（建議 LTS） https://nodejs.org/en/download",
+    "git": "Git https://git-scm.com/downloads",
+}
+
+
+def find_tool(name: str) -> str | None:
+    """只從 PATH 的絕對路徑找工具，避免 Windows 優先執行專案內的同名程式。"""
+    if os.name == "nt":
+        name += ".cmd" if name == "npm" else ".exe"
+    for folder in os.get_exec_path():
+        directory = Path(folder.strip('"'))
+        candidate = directory / name
+        if (directory.is_absolute() and candidate.is_file()
+                and os.access(candidate, os.X_OK) and directory.resolve() != Path.cwd()):
+            return str(candidate)
+    return None
+
+
+def check_tools() -> list[str]:
+    """逐一實測版本，同時列出所有缺少、無法執行或版本過舊的工具。"""
+    missing = []
+    for name, label, pattern in (
+        ("node", "Node.js", r"v?(\d+)\.\d+\.\d+(?:[-+][\w.+-]+)?"),
+        ("git", "Git", r"git version (\d+\.\d+.*)"),
+    ):
+        executable = find_tool(name)
+        if not executable:
+            print(f"{label}：找不到指令，請確認是否已安裝並加入 PATH。")
+        else:
+            try:
+                result = subprocess.run(
+                    [executable, "--version"], capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=10, check=True,
+                )
+                version = result.stdout.strip()
+                match = re.fullmatch(pattern, version)
+                if not match:
+                    print(f"{label}：無法辨識版本。")
+                elif name == "node" and int(match.group(1)) < 18:
+                    print(f"Node.js：{version}，需升級至 18 以上。")
+                else:
+                    print(f"{label}：{match.group(1) if name == 'git' else version}（符合需求）")
+                    continue
+            except (OSError, subprocess.SubprocessError):
+                print(f"{label}：無法執行版本檢查。")
+        missing.append(name)
+    return missing
+
+
+def tool_install_commands(missing: list[str]) -> list[list[str]]:
+    """依平台產生安裝指令，僅處理未通過檢查的工具。"""
+    if sys.platform == "win32":
+        winget = find_tool("winget")
+        if winget:
+            ids = {"node": "OpenJS.NodeJS.LTS", "git": "Git.Git"}
+            return [[winget, "install", "--id", ids[name], "--exact", "--source", "winget"]
+                    for name in missing]
+    elif sys.platform == "darwin":
+        brew = find_tool("brew")
+        if brew:
+            return [[brew, "install", *missing]]
+    elif sys.platform.startswith("linux"):
+        for manager in ("/usr/bin/apt-get", "/usr/bin/dnf"):
+            if not os.access(manager, os.X_OK):
+                continue
+            prefix = []
+            if os.geteuid() != 0:
+                if not os.access("/usr/bin/sudo", os.X_OK):
+                    return []
+                prefix = ["/usr/bin/sudo"]
+                if not sys.stdin or not sys.stdin.isatty():
+                    prefix.append("-n")
+            packages = ["nodejs", "npm"] if "node" in missing else []
+            if "git" in missing:
+                packages.append("git")
+            return [[*prefix, manager, "install", "-y", *packages]]
+    return []
+
+
+def refresh_windows_path(missing: list[str]) -> None:
+    """讓本次安裝程序能找到剛安裝的工具，不改寫系統或使用者的 PATH。"""
+    for key in ("ProgramW6432", "ProgramFiles", "LOCALAPPDATA"):
+        root = os.environ.get(key)
+        if not root:
+            continue
+        base = Path(root) / "Programs" if key == "LOCALAPPDATA" else Path(root)
+        for name in missing:
+            folder = base / ("nodejs" if name == "node" else "Git/cmd")
+            if (folder / f"{name}.exe").is_file() and not find_tool(name):
+                os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + str(folder)
+
+
+def ensure_tools(install_tools: bool, check_only: bool) -> bool:
+    missing = check_tools()
+    if not missing:
+        return True
+
+    commands = tool_install_commands(missing)
+    if commands:
+        print("可使用下列指令安裝或升級所需工具：")
+        for command in commands:
+            print("  " + " ".join([Path(command[0]).name, *command[1:]]))
+        if not check_only and not install_tools and sys.stdin and sys.stdin.isatty():
+            try:
+                install_tools = input("現在協助安裝或升級嗎？[y/N] ").strip().lower() in ("y", "yes", "是")
+            except EOFError:
+                install_tools = False
+        if install_tools and not check_only:
+            for command in commands:
+                try:
+                    subprocess.run(command, check=True)
+                except (OSError, subprocess.CalledProcessError) as exc:
+                    print(f"安裝指令執行失敗：{exc}")
+            if sys.platform == "win32":
+                refresh_windows_path(missing)
+            print("重新檢查安裝環境：")
+            missing = check_tools()
+            if not missing:
+                return True
+        else:
+            print("如同意安裝，可在原安裝指令加上 --install-tools。")
+
+    print("環境檢查未通過，尚未下載或寫入專案。請確認 PATH 或使用官方安裝程式：")
+    for name in missing:
+        print(f"- {TOOL_DOWNLOADS[name]}")
+    print("安裝後請重新開啟終端機或 AI 工具，再執行安裝。")
+    return False
 
 
 def parse_github_url(url: str, ref: str) -> tuple[str, str, str]:
@@ -182,7 +311,7 @@ def handle_skill_dependencies(
     """檢查已安裝 skill 是否缺少 Node 依賴；帶 --install-deps 時自動執行 npm install。"""
     messages: list[str] = []
     has_error = False
-    npm_cmd = shutil.which("npm") or shutil.which("npm.cmd")
+    npm_cmd = find_tool("npm")
 
     for platform, _destination, _installed, _skipped, present_targets in results:
         for name, target in present_targets:
@@ -230,7 +359,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="將 GitHub Repository 內的 skills 安裝到 Codex、Claude Code、Antigravity 或多平台的目前專案。"
     )
-    parser.add_argument("--url", required=True, help="GitHub Repository URL")
+    parser.add_argument("--url", help="GitHub Repository URL")
+    tools = parser.add_mutually_exclusive_group()
+    tools.add_argument("--check-env", action="store_true", help="只檢查 Node.js 18 以上與 Git，不安裝或下載")
+    tools.add_argument("--install-tools", action="store_true", help="同意安裝缺少的 Node.js、Git 或升級過舊的 Node.js")
     parser.add_argument("--ref", default="main", help="Git ref，預設為 main")
     parser.add_argument(
         "--platform",
@@ -249,7 +381,13 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        if args.check_env:
+            return 0 if ensure_tools(install_tools=False, check_only=True) else 1
+        if not args.url:
+            parser.error("請提供 --url，或使用 --check-env 單獨檢查環境。")
         owner, repo, ref = parse_github_url(args.url, args.ref)
+        if not ensure_tools(args.install_tools, check_only=False):
+            return 1
         project_root = Path.cwd().resolve()
         destinations: list[tuple[str, Path]] = []
         if args.platform in ("codex", "both", "all"):
