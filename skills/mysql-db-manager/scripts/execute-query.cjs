@@ -29,7 +29,7 @@ function parseArgs(argv) {
     }
     if (arg === '--env') {
       const next = argv[i + 1];
-      if (!next || next.startsWith('--')) {
+      if (!next?.trim() || next.startsWith('--')) {
         throw new Error('參數 `--env` 缺少環境名稱（請指定 main、test 或 dev）。');
       }
       env = next.trim();

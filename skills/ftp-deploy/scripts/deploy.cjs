@@ -23,6 +23,7 @@ const DEFAULT_IGNORES = [
   'README.md',
   '.env',
   'migrate.php',
+  'tests',
 ];
 
 // 強制保護的目錄/檔名清單（不可被 FTP_IGNORE 取消）

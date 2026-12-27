@@ -30,7 +30,7 @@ function isPlaceholder(value) {
  */
 function parseEnvValue(rawValue) {
   const trimmedStart = rawValue.trimStart();
-  if (!trimmedStart) return '';
+  if (!trimmedStart || trimmedStart.startsWith('#')) return '';
 
   const quote = trimmedStart[0];
   if (quote === "'" || quote === '"') {
